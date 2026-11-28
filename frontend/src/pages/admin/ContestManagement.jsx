@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import useAdminList from "../../hooks/fetchData";
+import api from "../../api/axios";
 import SearchBar from "../../components/SearchBar";
 import Pagination from "../../components/Pagination";
 import AddContestModal from "./AddContestModal";
@@ -7,26 +7,44 @@ import ContestCard from "./rows/ContestCard";
 import EditContestModal from "./EditContestModal";
 
 export default function ContestManagement() {
-  const {data,loading,pagination,search,setSearch,page,setPage,} = useAdminList({
-    endpoint: "/admin/contest",
-    limit: 6,
-  });
 
+  const [status, setStatus] = useState("COMPLETED");
   const [contests, setContests] = useState([]);
   const [openAdd, setOpenAdd] = useState(false);
   const [editContest, setEditContest] = useState(null);
 
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState(null);
+  const [loading, setLoading] = useState(false);
+
   useEffect(() => {
-    if (Array.isArray(data)) {
-      setContests(data);
-    } else if (Array.isArray(data?.data)) {
-      setContests(data.data);
-    } else if (Array.isArray(data?.contests)) {
-      setContests(data.contests);
-    } else {
-      setContests([]);
-    }
-  }, [data]);
+    const fetchContests = async () => {
+      try {
+        setLoading(true);
+
+        const res = await api.get("/admin/contest", {
+          params: {
+            search,
+            page,
+            limit: 6,
+            status, 
+          },
+        });
+
+        setContests(res.data.data || []);
+        setPagination(res.data.pagination);
+
+      } catch (err) {
+        console.error("Fetch failed", err);
+        setContests([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchContests();
+  }, [search, page, status]); 
 
   const handleUpdateContest = (updatedContest) => {
     setEditContest(null);
@@ -44,8 +62,8 @@ export default function ContestManagement() {
 
   return (
     <div className="p-2">
-  
-      <div className="flex justify-between items-center mb-8 mt-8">
+
+      <div className="flex justify-between items-center mb-6 mt-6">
         <h1 className="text-lg font-semibold text-blue-quiz">
           Contest Management
         </h1>
@@ -60,10 +78,29 @@ export default function ContestManagement() {
         />
       </div>
 
+      <div className="flex gap-2 mb-6 flex-wrap">
+        {["LIVE", "UPCOMING", "COMPLETED"].map((s) => (
+          <button
+            key={s}
+            onClick={() => {
+              setStatus(s);
+              setPage(1);
+            }}
+            className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+              status === s
+                ? "bg-blue-600 text-white"
+                : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+            }`}
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
       <div className="flex justify-end mb-6">
         <button
           onClick={() => setOpenAdd(true)}
-          className="h-10 px-4 bg-green-600 text-white rounded-md"
+          className="h-10 px-4 bg-green-600 text-white rounded-md hover:bg-green-700"
         >
           + Add Contest
         </button>
@@ -72,7 +109,9 @@ export default function ContestManagement() {
       {loading ? (
         <p className="text-center text-gray-400">Loading...</p>
       ) : contests.length === 0 ? (
-        <p className="text-center text-gray-400">No contests found</p>
+        <p className="text-center text-gray-400">
+          No {status !== "ALL" ? status.toLowerCase() : ""} contests found
+        </p>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {contests.map((contest) => (

@@ -71,13 +71,21 @@ export const createContestService = async (payload) => {
   return await contest.populate("quiz", "title timeLimit");
 };
 
-export const getAdminContestsService = async ({ search, page, limit }) => {
+export const getAdminContestsService = async ({ search, page, limit ,status}) => {
+
+    const filter={}
+
+    if(status&& status!=="ALl"){
+      filter.status=status
+    }
+
   const result = await paginateAndSearch({
     model: contestModel,
     search,
     searchFields: ["title"],
     page,
     limit,
+    filter,
     populate: { path: "quiz", select: "title" },
     sort: { createdAt: -1 },
   });

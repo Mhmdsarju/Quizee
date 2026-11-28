@@ -1,10 +1,11 @@
 import Swal from "sweetalert2";
 import ContestImg from "../../../assets/ContestImg.jpg";
 import { toggleContestBlock } from "../../../api/adminContestApi";
+import { useNavigate } from "react-router-dom";
 
 export default function ContestCard({ contest, onUpdate, onEdit }) {
-  const {_id,title,quiz,entryFee,status,startTime,endTime,isBlocked,image,prizeConfig,} = contest;
-
+  const { _id, title, quiz, entryFee, status, startTime, endTime, isBlocked, image, prizeConfig, } = contest;
+  const navigate = useNavigate();
   const now = new Date();
   let displayStatus = status;
 
@@ -43,7 +44,7 @@ export default function ContestCard({ contest, onUpdate, onEdit }) {
 
   return (
     <div className="bg-white rounded-xl shadow-md hover:shadow-xl transition overflow-hidden border">
-  
+
       <div className="relative h-36">
         <img
           src={image || ContestImg}
@@ -74,7 +75,7 @@ export default function ContestCard({ contest, onUpdate, onEdit }) {
         {prizeConfig && (
           <div className="mt-1 text-sm">
             <p className="text-xs text-gray-500 font-medium mb-1">
-               Prizes :
+              Prizes :
             </p>
             <div className="flex gap-3">
               <span>🥇 ₹{prizeConfig.first}</span>
@@ -84,10 +85,10 @@ export default function ContestCard({ contest, onUpdate, onEdit }) {
           </div>
         )}
 
-       <p className="text-xs text-gray-400 mt-2">
-  {new Date(startTime).toUTCString()} –{" "}
-  {new Date(endTime).toUTCString()}
-</p>
+        <p className="text-xs text-gray-400 mt-2">
+          {new Date(startTime).toUTCString()} –{" "}
+          {new Date(endTime).toUTCString()}
+        </p>
 
         <div className="flex gap-2 pt-3">
           {displayStatus === "UPCOMING" && !isBlocked && (
@@ -102,13 +103,20 @@ export default function ContestCard({ contest, onUpdate, onEdit }) {
           {displayStatus !== "COMPLETED" && (
             <button
               onClick={handleBlockToggle}
-              className={`flex-1 px-3 py-1.5 text-sm text-white rounded-lg ${
-                isBlocked
+              className={`flex-1 px-3 py-1.5 text-sm text-white rounded-lg ${isBlocked
                   ? "bg-green-600 hover:bg-green-700"
                   : "bg-red-600 hover:bg-red-700"
-              }`}
+                }`}
             >
               {isBlocked ? "✅ Unblock" : "⛔ Block"}
+            </button>
+          )}
+          {contest.status === "COMPLETED" && (
+            <button
+              onClick={() => navigate(`/admin/contest/${contest._id}/winners`)}
+              className="px-3 h-8 rounded-md text-xs font-medium bg-yellow-500/20 text-yellow-400"
+            >
+              Winners
             </button>
           )}
         </div>

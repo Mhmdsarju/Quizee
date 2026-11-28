@@ -1,9 +1,12 @@
+
 import http from "http";
 import mongoose from "mongoose";
+import dotenv from "dotenv";
+
 import app from "./app.js";
 import { initSocket, closeSocket } from "./src/config/socket.js";
 import { logger } from "./src/utils/logger.js";
-import dotenv from "dotenv"
+
 dotenv.config();
 
 const PORT = process.env.PORT || 5005;
@@ -12,45 +15,56 @@ const server = http.createServer(app);
 
 initSocket(server);
 
-server.listen(PORT, () => {
-  logger.info(`Server running ${PORT}`);
+server.listen(PORT, "0.0.0.0", () => {
+  logger.info(`Server running on port ${PORT}`);
 });
 
 // Graceful shutdown
 
+let isShuttingDown = false;
+
 const shutdown = async (signal) => {
+  if (isShuttingDown) return;
+  isShuttingDown = true;
+
   logger.warn(`${signal} received. Starting graceful shutdown...`);
 
-  // Stop accepting new requests
-  server.close(async () => {
+  const forceShutdown = setTimeout(() => {
+    logger.error("Graceful shutdown timed out.");
+    process.exit(1);
+  }, 10000);
+
+  forceShutdown.unref();
+
+  try {
+    await new Promise((resolve, reject) => {
+      server.close((err) => {
+        if (err) reject(err);
+        else resolve();
+      });
+    });
+
     logger.info("HTTP server closed");
 
-    try {
-      // Close socket.io
-      if (closeSocket) {
-        await closeSocket();
-        logger.info("Socket.io closed");
-      }
-
-      // Close MongoDB
-      await mongoose.connection.close(false);
-      logger.info("MongoDB connection closed");
-
-      logger.info("Graceful shutdown completed");
-      process.exit(0);
-    } catch (err) {
-      logger.error("Error during graceful shutdown", err);
-      process.exit(1);
+    if (closeSocket) {
+      await closeSocket();
+      logger.info("Socket.io closed");
     }
-  });
 
-  // Force shutdown if taking too long
-  setTimeout(() => {
-    logger.error("Graceful shutdown timed out. Force exiting.");
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.connection.close();
+      logger.info("MongoDB connection closed");
+    }
+
+    clearTimeout(forceShutdown);
+
+    logger.info("Graceful shutdown completed");
+    process.exit(0);
+  } catch (err) {
+    logger.error("Error during graceful shutdown", err);
     process.exit(1);
-  }, 10000); // 10 seconds
+  }
 };
 
-// Signals
 process.on("SIGTERM", shutdown);
 process.on("SIGINT", shutdown);

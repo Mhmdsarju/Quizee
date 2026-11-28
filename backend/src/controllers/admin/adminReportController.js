@@ -4,6 +4,7 @@ import { paginateAndSearch } from "../../utils/paginateAndSearch.js";
 import { generatePDF } from "../../utils/genarateReportPDF.js";
 import { statusCode } from "../../constant/constants.js";
 import AppError from "../../utils/AppError.js";
+import mongoose from "mongoose";
 
 const INCOME_REASONS = ["add_money", "contest_fee", "referral_reward"];
 const EXPENSE_REASONS = ["reward", "contest_reward", "refund", "admin_adjustment"];
@@ -330,11 +331,18 @@ export const getTransactions = asyncHandler(async (req, res) => {
     },
   };
 
+  let finalSearch = search;
+
+  if (search && mongoose.Types.ObjectId.isValid(search)) {
+    filter.user = search;
+    finalSearch = ""; 
+  }
+
   const result = await paginateAndSearch({
     model: walletTransactionModel,
     filter,
-    search,
-    searchFields: ["reason"],
+    search: finalSearch, 
+    searchFields: ["reason", "contestTitle"],
     page: Number(page),
     limit: Number(limit),
     sort: { createdAt: -1 },

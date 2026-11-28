@@ -10,11 +10,12 @@ import ContestManagement from "../pages/admin/ContestManagement";
 import TransactionManagement from "../pages/admin/TransactionManagement";
 import QuizQuestions from "../pages/admin/questions/QuizQuestions";
 import Login from "../pages/login";
+import AdminContestWinners from "../pages/admin/rows/AdmincontestWinners";
 
 const AdminRoutes = () => {
   return (
     <Routes>
-        <Route path="/admin" element={<Login />} />
+      <Route path="/admin" element={<Login />} />
       <Route element={<ProtectedRoute role="admin"><AdminLayout /></ProtectedRoute>}>
         <Route index element={<AdminDashboard />} />
         <Route path="dashboard" element={<AdminDashboard />} />
@@ -24,6 +25,7 @@ const AdminRoutes = () => {
         <Route path="contests" element={<ContestManagement />} />
         <Route path="transactions" element={<TransactionManagement />} />
         <Route path="/admin/quizzes/:quizId/questions" element={<QuizQuestions />} />
+        <Route path="/admin/contest/:contestId/winners" element={<AdminContestWinners/>}/>
       </Route>
     </Routes>
   );
